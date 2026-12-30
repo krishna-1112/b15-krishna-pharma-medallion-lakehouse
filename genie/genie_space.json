@@ -1,0 +1,58 @@
+{
+  "version": 2,
+  "config": {
+    "sample_questions": [
+      {
+        "id": "5a089908b8c8fc352eab4adc96ca88c2",
+        "question": [
+          "Which territory generated the highest net sales, and what was its top-prescribing tier?"
+        ]
+      },
+      {
+        "id": "a64193b6711d086b4902a059c2c1b289",
+        "question": [
+          "List all transactions where the prescriber could not be identified along with the net revenue lost."
+        ]
+      },
+      {
+        "id": "fc8f7c3098cbd7a8b6d2ffe686832f69",
+        "question": [
+          "Show the top 3 doctors ranked by NRx share percentage with minimum 2 prescriptions."
+        ]
+      }
+    ]
+  },
+  "data_sources": {
+    "tables": [
+      {
+        "identifier": "biovanguard_pharma.gold.gld_dim_drug"
+      },
+      {
+        "identifier": "biovanguard_pharma.gold.gld_dim_hcp"
+      },
+      {
+        "identifier": "biovanguard_pharma.gold.gld_fact_rx_sales"
+      },
+      {
+        "identifier": "biovanguard_pharma.gold.vw_commercial_rx_analytics"
+      }
+    ]
+  },
+  "instructions": {
+    "text_instructions": [
+      {
+        "id": "cdf1e220d89c2dcd2e000c3d105bf93e",
+        "content": [
+          "* Use vw_commercial_rx_analytics for sales questions. It has one row per prescription (rx_id) with every metric already calculated.\n",
+          "* Net sales is net_sales_amt, gross sales is gross_sales_amt, rebate is expected_rebate_amt.\n",
+          "* NRx share for a group is SUM(nrx_qty) * 100.0 / SUM(trx_qty). Never average nrx_share_pct.\n",
+          "* Number of prescriptions means COUNT(DISTINCT rx_id).\n",
+          "* Prescribing means TRx volume, so the top-prescribing tier is the one with the highest SUM(trx_qty). Show net sales beside it.\n",
+          "* A prescriber who could not be identified has is_orphan_hcp = TRUE. Show source_hcp_id for these, and leave them out of doctor rankings.\n",
+          "* Territory, tier and specialty in the view are those in effect on rx_date. For current HCP attributes, filter gld_dim_hcp on is_active = TRUE.\n",
+          "* The data covers 1 to 9 December 2026."
+        ]
+      }
+    ]
+  }
+}

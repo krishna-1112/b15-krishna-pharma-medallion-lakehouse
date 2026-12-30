@@ -1,0 +1,1362 @@
+{
+  "datasets": [
+    {
+      "name": "rx",
+      "displayName": "Commercial Rx analytics",
+      "queryLines": [
+        "SELECT * FROM biovanguard_pharma.gold.vw_commercial_rx_analytics"
+      ],
+      "columns": [
+        {
+          "displayName": "nrx_share_overall",
+          "description": "Total NRx as a percentage of total TRx",
+          "expression": "SUM(`nrx_qty`) * 100.0 / SUM(`trx_qty`)"
+        }
+      ]
+    },
+    {
+      "name": "trend",
+      "displayName": "Daily trend, 1-8 Dec 2026",
+      "queryLines": [
+        "SELECT * FROM biovanguard_pharma.gold.vw_commercial_rx_analytics\n",
+        "WHERE rx_date BETWEEN DATE'2026-12-01' AND DATE'2026-12-08'"
+      ]
+    },
+    {
+      "name": "exceptions",
+      "displayName": "Data quality exceptions",
+      "queryLines": [
+        "-- HCPs come from the dimension, so an invalid email is listed even when the HCP has no reportable sale\n",
+        "SELECT 'Invalid email' AS issue, h.hcp_id, h.full_name, h.email, v.rx_id, v.net_sales_amt\n",
+        "FROM biovanguard_pharma.gold.gld_dim_hcp h\n",
+        "LEFT JOIN biovanguard_pharma.gold.vw_commercial_rx_analytics v ON v.hcp_id = h.hcp_id\n",
+        "WHERE h.is_active AND h.is_email_valid = FALSE AND h.hcp_id <> 'UNKNOWN'\n",
+        "UNION ALL\n",
+        "SELECT 'Orphan prescriber', CONCAT('UNKNOWN (', source_hcp_id, ')'), full_name, email, rx_id, net_sales_amt\n",
+        "FROM biovanguard_pharma.gold.vw_commercial_rx_analytics WHERE is_orphan_hcp = TRUE\n",
+        "ORDER BY issue DESC, hcp_id, rx_id"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "exec",
+      "displayName": "Executive overview",
+      "layout": [
+        {
+          "widget": {
+            "name": "f_territory_code",
+            "queries": [
+              {
+                "name": "rx_territory_code",
+                "query": {
+                  "datasetName": "rx",
+                  "fields": [
+                    {
+                      "name": "territory_code",
+                      "expression": "`territory_code`"
+                    },
+                    {
+                      "name": "territory_code_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "trend_territory_code",
+                "query": {
+                  "datasetName": "trend",
+                  "fields": [
+                    {
+                      "name": "territory_code",
+                      "expression": "`territory_code`"
+                    },
+                    {
+                      "name": "territory_code_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "territory_code",
+                    "displayName": "Territory",
+                    "queryName": "rx_territory_code"
+                  },
+                  {
+                    "fieldName": "territory_code",
+                    "displayName": "Territory",
+                    "queryName": "trend_territory_code"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Territory"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 1,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "f_tier",
+            "queries": [
+              {
+                "name": "rx_tier",
+                "query": {
+                  "datasetName": "rx",
+                  "fields": [
+                    {
+                      "name": "tier",
+                      "expression": "`tier`"
+                    },
+                    {
+                      "name": "tier_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "trend_tier",
+                "query": {
+                  "datasetName": "trend",
+                  "fields": [
+                    {
+                      "name": "tier",
+                      "expression": "`tier`"
+                    },
+                    {
+                      "name": "tier_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "tier",
+                    "displayName": "Tier",
+                    "queryName": "rx_tier"
+                  },
+                  {
+                    "fieldName": "tier",
+                    "displayName": "Tier",
+                    "queryName": "trend_tier"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Tier"
+              }
+            }
+          },
+          "position": {
+            "x": 1,
+            "y": 0,
+            "width": 1,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "f_channel",
+            "queries": [
+              {
+                "name": "rx_channel",
+                "query": {
+                  "datasetName": "rx",
+                  "fields": [
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    },
+                    {
+                      "name": "channel_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "trend_channel",
+                "query": {
+                  "datasetName": "trend",
+                  "fields": [
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    },
+                    {
+                      "name": "channel_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "channel",
+                    "displayName": "Channel",
+                    "queryName": "rx_channel"
+                  },
+                  {
+                    "fieldName": "channel",
+                    "displayName": "Channel",
+                    "queryName": "trend_channel"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Channel"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 0,
+            "width": 1,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "f_therapeutic_area",
+            "queries": [
+              {
+                "name": "rx_therapeutic_area",
+                "query": {
+                  "datasetName": "rx",
+                  "fields": [
+                    {
+                      "name": "therapeutic_area",
+                      "expression": "`therapeutic_area`"
+                    },
+                    {
+                      "name": "therapeutic_area_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "trend_therapeutic_area",
+                "query": {
+                  "datasetName": "trend",
+                  "fields": [
+                    {
+                      "name": "therapeutic_area",
+                      "expression": "`therapeutic_area`"
+                    },
+                    {
+                      "name": "therapeutic_area_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "therapeutic_area",
+                    "displayName": "Area",
+                    "queryName": "rx_therapeutic_area"
+                  },
+                  {
+                    "fieldName": "therapeutic_area",
+                    "displayName": "Area",
+                    "queryName": "trend_therapeutic_area"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Area"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 0,
+            "width": 1,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "f_payer_type",
+            "queries": [
+              {
+                "name": "rx_payer_type",
+                "query": {
+                  "datasetName": "rx",
+                  "fields": [
+                    {
+                      "name": "payer_type",
+                      "expression": "`payer_type`"
+                    },
+                    {
+                      "name": "payer_type_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "trend_payer_type",
+                "query": {
+                  "datasetName": "trend",
+                  "fields": [
+                    {
+                      "name": "payer_type",
+                      "expression": "`payer_type`"
+                    },
+                    {
+                      "name": "payer_type_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "payer_type",
+                    "displayName": "Payer",
+                    "queryName": "rx_payer_type"
+                  },
+                  {
+                    "fieldName": "payer_type",
+                    "displayName": "Payer",
+                    "queryName": "trend_payer_type"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Payer"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 0,
+            "width": 1,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "f_revenue_band",
+            "queries": [
+              {
+                "name": "rx_revenue_band",
+                "query": {
+                  "datasetName": "rx",
+                  "fields": [
+                    {
+                      "name": "revenue_band",
+                      "expression": "`revenue_band`"
+                    },
+                    {
+                      "name": "revenue_band_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "trend_revenue_band",
+                "query": {
+                  "datasetName": "trend",
+                  "fields": [
+                    {
+                      "name": "revenue_band",
+                      "expression": "`revenue_band`"
+                    },
+                    {
+                      "name": "revenue_band_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "revenue_band",
+                    "displayName": "Band",
+                    "queryName": "rx_revenue_band"
+                  },
+                  {
+                    "fieldName": "revenue_band",
+                    "displayName": "Band",
+                    "queryName": "trend_revenue_band"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Band"
+              }
+            }
+          },
+          "position": {
+            "x": 5,
+            "y": 0,
+            "width": 1,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "gross",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "rx",
+                  "fields": [
+                    {
+                      "name": "sum(gross_sales_amt)",
+                      "expression": "SUM(`gross_sales_amt`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(gross_sales_amt)",
+                  "displayName": "Total Gross Sales ($)",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "USD",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Total Gross Sales ($)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "disc",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "rx",
+                  "fields": [
+                    {
+                      "name": "sum(discount_amt)",
+                      "expression": "SUM(`discount_amt`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(discount_amt)",
+                  "displayName": "Total Discounts ($)",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "USD",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Total Discounts ($)"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 1,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "net",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "rx",
+                  "fields": [
+                    {
+                      "name": "sum(net_sales_amt)",
+                      "expression": "SUM(`net_sales_amt`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(net_sales_amt)",
+                  "displayName": "Total Net Sales ($)",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "USD",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Total Net Sales ($)"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 1,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "trx",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "rx",
+                  "fields": [
+                    {
+                      "name": "sum(trx_qty)",
+                      "expression": "SUM(`trx_qty`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(trx_qty)",
+                  "displayName": "Total TRx Volume",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Total TRx Volume"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "nrx",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "rx",
+                  "fields": [
+                    {
+                      "name": "sum(nrx_qty)",
+                      "expression": "SUM(`nrx_qty`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(nrx_qty)",
+                  "displayName": "Total NRx Volume",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Total NRx Volume"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 3,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "share",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "rx",
+                  "fields": [
+                    {
+                      "name": "measure(nrx_share_overall)",
+                      "expression": "MEASURE(`nrx_share_overall`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(nrx_share_overall)",
+                  "displayName": "Overall NRx Share (%)",
+                  "format": {
+                    "type": "number",
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Overall NRx Share (%)"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 3,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "area",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "rx",
+                  "fields": [
+                    {
+                      "name": "therapeutic_area",
+                      "expression": "`therapeutic_area`"
+                    },
+                    {
+                      "name": "sum(net_sales_amt)",
+                      "expression": "SUM(`net_sales_amt`)"
+                    },
+                    {
+                      "name": "sum(expected_rebate_amt)",
+                      "expression": "SUM(`expected_rebate_amt`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "therapeutic_area",
+                  "displayName": "Therapeutic area",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "y-reversed"
+                    }
+                  }
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "axis": {
+                    "title": "Amount ($)"
+                  },
+                  "fields": [
+                    {
+                      "fieldName": "sum(net_sales_amt)",
+                      "displayName": "Net sales"
+                    },
+                    {
+                      "fieldName": "sum(expected_rebate_amt)",
+                      "displayName": "Expected rebate"
+                    }
+                  ]
+                }
+              },
+              "mark": {
+                "layout": "group"
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Net sales vs rebate by therapeutic area"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 2,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "brand",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "rx",
+                  "fields": [
+                    {
+                      "name": "brand_name",
+                      "expression": "`brand_name`"
+                    },
+                    {
+                      "name": "sum(net_sales_amt)",
+                      "expression": "SUM(`net_sales_amt`)"
+                    },
+                    {
+                      "name": "sum(expected_rebate_amt)",
+                      "expression": "SUM(`expected_rebate_amt`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "brand_name",
+                  "displayName": "Drug brand",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "y-reversed"
+                    }
+                  }
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "axis": {
+                    "title": "Amount ($)"
+                  },
+                  "fields": [
+                    {
+                      "fieldName": "sum(net_sales_amt)",
+                      "displayName": "Net sales"
+                    },
+                    {
+                      "fieldName": "sum(expected_rebate_amt)",
+                      "displayName": "Expected rebate"
+                    }
+                  ]
+                }
+              },
+              "mark": {
+                "layout": "group"
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Net sales vs rebate by drug brand"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 5,
+            "width": 4,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "terr_net",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "rx",
+                  "fields": [
+                    {
+                      "name": "territory_code",
+                      "expression": "`territory_code`"
+                    },
+                    {
+                      "name": "tier",
+                      "expression": "`tier`"
+                    },
+                    {
+                      "name": "sum(net_sales_amt)",
+                      "expression": "SUM(`net_sales_amt`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "territory_code",
+                  "displayName": "Territory",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "y-reversed"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(net_sales_amt)",
+                  "displayName": "Net sales ($)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "tier",
+                  "displayName": "Tier",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Platinum",
+                        "color": "#1F4E79"
+                      },
+                      {
+                        "value": "Gold",
+                        "color": "#E0A526"
+                      },
+                      {
+                        "value": "Silver",
+                        "color": "#8C9BA8"
+                      },
+                      {
+                        "value": "Bronze",
+                        "color": "#B5703C"
+                      },
+                      {
+                        "value": "Standard",
+                        "color": "#6FB7A8"
+                      }
+                    ]
+                  }
+                }
+              },
+              "mark": {
+                "layout": "stack"
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Net sales by territory and HCP tier"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "terr_trx",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "rx",
+                  "fields": [
+                    {
+                      "name": "territory_code",
+                      "expression": "`territory_code`"
+                    },
+                    {
+                      "name": "tier",
+                      "expression": "`tier`"
+                    },
+                    {
+                      "name": "sum(trx_qty)",
+                      "expression": "SUM(`trx_qty`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "territory_code",
+                  "displayName": "Territory",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "y-reversed"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(trx_qty)",
+                  "displayName": "TRx",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "tier",
+                  "displayName": "Tier",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Platinum",
+                        "color": "#1F4E79"
+                      },
+                      {
+                        "value": "Gold",
+                        "color": "#E0A526"
+                      },
+                      {
+                        "value": "Silver",
+                        "color": "#8C9BA8"
+                      },
+                      {
+                        "value": "Bronze",
+                        "color": "#B5703C"
+                      },
+                      {
+                        "value": "Standard",
+                        "color": "#6FB7A8"
+                      }
+                    ]
+                  }
+                }
+              },
+              "mark": {
+                "layout": "stack"
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "TRx by territory and HCP tier"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 11,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "chan",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "rx",
+                  "fields": [
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    },
+                    {
+                      "name": "sum(net_sales_amt)",
+                      "expression": "SUM(`net_sales_amt`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "pie",
+              "encodings": {
+                "angle": {
+                  "fieldName": "sum(net_sales_amt)",
+                  "displayName": "Net sales ($)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "channel",
+                  "displayName": "Channel",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Net sales by channel"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 17,
+            "width": 3,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "payer",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "rx",
+                  "fields": [
+                    {
+                      "name": "payer_type",
+                      "expression": "`payer_type`"
+                    },
+                    {
+                      "name": "sum(net_sales_amt)",
+                      "expression": "SUM(`net_sales_amt`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "pie",
+              "encodings": {
+                "angle": {
+                  "fieldName": "sum(net_sales_amt)",
+                  "displayName": "Net sales ($)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "payer_type",
+                  "displayName": "Payer",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Net sales by payer"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 17,
+            "width": 3,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "daily",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "trend",
+                  "fields": [
+                    {
+                      "name": "daily(rx_date)",
+                      "expression": "DATE_TRUNC(\"DAY\", `rx_date`)"
+                    },
+                    {
+                      "name": "sum(net_sales_amt)",
+                      "expression": "SUM(`net_sales_amt`)"
+                    },
+                    {
+                      "name": "sum(trx_qty)",
+                      "expression": "SUM(`trx_qty`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "daily(rx_date)",
+                  "displayName": "Prescription date",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "primary": {
+                    "fields": [
+                      {
+                        "fieldName": "sum(net_sales_amt)",
+                        "displayName": "Net sales ($)"
+                      }
+                    ],
+                    "scale": {
+                      "type": "quantitative"
+                    }
+                  },
+                  "secondary": {
+                    "fields": [
+                      {
+                        "fieldName": "sum(trx_qty)",
+                        "displayName": "TRx"
+                      }
+                    ],
+                    "scale": {
+                      "type": "quantitative"
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Daily net sales and TRx, 1-8 December 2026"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 22,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "exc",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "exceptions",
+                  "fields": [
+                    {
+                      "name": "issue",
+                      "expression": "`issue`"
+                    },
+                    {
+                      "name": "hcp_id",
+                      "expression": "`hcp_id`"
+                    },
+                    {
+                      "name": "full_name",
+                      "expression": "`full_name`"
+                    },
+                    {
+                      "name": "email",
+                      "expression": "`email`"
+                    },
+                    {
+                      "name": "rx_id",
+                      "expression": "`rx_id`"
+                    },
+                    {
+                      "name": "net_sales_amt",
+                      "expression": "`net_sales_amt`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "issue",
+                    "displayName": "Issue"
+                  },
+                  {
+                    "fieldName": "hcp_id",
+                    "displayName": "HCP ID"
+                  },
+                  {
+                    "fieldName": "full_name",
+                    "displayName": "Full name"
+                  },
+                  {
+                    "fieldName": "email",
+                    "displayName": "Email"
+                  },
+                  {
+                    "fieldName": "rx_id",
+                    "displayName": "Rx ID"
+                  },
+                  {
+                    "fieldName": "net_sales_amt",
+                    "displayName": "Net sales ($)"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Exceptions for CRM follow-up: invalid emails and orphan prescriptions"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 28,
+            "width": 6,
+            "height": 8
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS"
+    }
+  ]
+}
